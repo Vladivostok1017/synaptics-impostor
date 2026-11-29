@@ -1,6 +1,7 @@
 # Remediation playbook
 
-Ordered, with the one race condition that makes naive cleanup fail.
+Ordered so that no step undoes an earlier one. The ordering constraint is the
+persistence monitor; step 1 explains what breaks if it is ignored.
 
 ## 0. Contain, then rotate credentials
 
@@ -23,9 +24,9 @@ broken.
 .\tools\remediate_synaptics.ps1 -Execute -QuarantineRoot F:\quarantine
 ```
 
-The script refuses to continue past step 4 if the Run value comes back, because
-that proves another component is still resident. **Stopping there is the correct
-outcome** — continuing would overwrite evidence and hide a live infection.
+The script stops before step 4 if the Run value comes back, because a returning
+value means another component is still resident. Treat that as a stop condition:
+continuing would overwrite evidence while the infection is still live.
 
 The install directory is **moved**, not deleted, with a SHA-256 manifest, so the
 operation is reversible.

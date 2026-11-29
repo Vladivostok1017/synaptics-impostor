@@ -1,8 +1,8 @@
 # Synaptics Impostor
 
-**A 2016-era Turkish Delphi RAT that wears the Synaptics touchpad driver as a disguise — and had quietly bound itself into 579 executables on one workstation, including Visual Studio, VMware and Steam.**
+**A file-infecting remote-access trojan, documented end to end: how it splices itself into an executable, how to recognise a carrier, and how to put the original binary back with its Authenticode signature intact.**
 
-This repository is a complete, evidence-backed case study: family profile, the binder's on-disk format, the exact detection strings, and the PowerShell tooling used to locate and *restore* every infected binary.
+Concretely: a Delphi/i386 RAT disguised as the Synaptics touchpad driver, a plaintext host slot at offset `0xB46EC` inside `.rsrc`, the exact detection strings, and PowerShell tooling that *restores* infected executables instead of deleting them.
 
 > **The two loader builds are included under [`samples/`](samples/) as `.bin`** — extension neutralised so nothing runs on double-click. Static analysis, or a throwaway VM. Carriers are deliberately *not* included: they embed vendor binaries. Details in [`samples/README.md`](samples/README.md).
 
@@ -25,17 +25,13 @@ This repository is a complete, evidence-backed case study: family profile, the b
 
 ---
 
-## Why this is interesting
+## Findings
 
-Most write-ups stop at "here is a hash, don't run it." The two things worth reading here:
+1. **The binder is reversible, and reversal is verifiable.** Hosts sit unencrypted in `.rsrc`. Because Authenticode hashes the whole file, a carved host that validates against Microsoft's, Valve's or Tencent's certificate is byte-identical to the vendor's shipped build. Cleanup becomes a verifiable restore rather than a wipe.
 
-1. **The binder is fully reversible, and reversibility is *provable*.**
-   Hosts sit unencrypted in the resource section. Because Authenticode hashes the whole file, a carved host that validates against Microsoft's, Valve's or Tencent's certificate is *byte-identical to what the vendor shipped*. That turns "clean the machine" from a wipe into a verifiable restore.
+2. **Replication outlived the C2.** The update host and mirrors are dead, leaving only the infector. It had reached `Program Files` and bound itself into compilers, hypervisor services and game clients, so ordinary use of the machine re-established the loader.
 
-2. **A 2016 file infector was still spreading in 2026, and nobody noticed.**
-   The family's C2 has been dead for years, so the only thing left running was the replication logic. It had already walked into `Program Files` and bound itself into compilers, hypervisor services and game clients. Every time the user compiled something, the malware was re-installed.
-
-See [`docs/binder-format.md`](docs/binder-format.md) for the layout and the two carve bugs that had to be fixed before mass repair was safe.
+See [`docs/binder-format.md`](docs/binder-format.md) for the layout and the two bounds rules that have to be right before mass repair is safe.
 
 ---
 
@@ -90,11 +86,11 @@ schtasks /create /tn "SynapticsCanary" `
   /sc onlogon /rl highest /f
 ```
 
-## Design notes worth stealing
+## Implementation notes
 
 - **Backups are hash-verified before a file is touched**, and every write is followed by a size + marker re-check with automatic rollback. A repair either fully succeeds or leaves the original byte-identical.
 - **`-PreferredOffset` instead of a size threshold.** Hosts ranged from 9,728 bytes to 18 MB. Filtering by size discarded real hosts and, worse, let the RAT's own 15,360-byte helper module qualify as a "host".
-- **Never `Get-Item` a Hidden+System file** on Windows if you want reliable results — use `[System.IO.FileInfo]`. See [`docs/binder-format.md`](docs/binder-format.md#environment-traps).
+- **Never `Get-Item` a Hidden+System file** on Windows if you want reliable results — use `[System.IO.FileInfo]`. See [Windows behaviours that break naive tooling](docs/binder-format.md#windows-behaviours-that-break-naive-tooling).
 - **A canary beats a delete loop.** Deleting on every boot erases the evidence of re-infection; a detector tells you the moment your cleanup failed.
 
 ## 中文摘要

@@ -14,8 +14,12 @@
 | Install path | `C:\ProgramData\Synaptics\Synaptics.exe` |
 | Install dir ACL | `Authenticated Users: Modify`, `BUILTIN\Users: Write`, plus a null-writer SID — writable by anyone |
 
-The version resource is copied from a genuine Synaptics touchpad driver so the
-file looks legitimate in Task Manager and in Autoruns.
+The version resource declares the same strings a genuine Synaptics touchpad driver
+uses — `Synaptics Pointing Device Driver`, company `Synaptics`, version `1.0.0.4`.
+The binary is unsigned, so those strings, not a certificate, are what it relies on
+to look legitimate in Task Manager and Autoruns. Whether the resource block was
+copied from an installed driver or written by hand is not determinable from the
+sample.
 
 ## Persistence
 
@@ -95,7 +99,6 @@ Turkish operator strings: `Auto Mail Sender -> Active`, `Mail Sended`,
 | Process manipulation | `OpenProcess`, `ResumeThread`, `SetWindowsHookExA`, `CreateProcessA`, `ShellExecuteExA` |
 | Remote control | Indy TCP + SSL + SOCKS proxy |
 | Multi-Drive / USB spread | `[autorun]`, `autorun.inf`, `GetLogicalDrives` |
-| Exit code | `EXIT=` (empty) |
 
 ## Configuration keys
 

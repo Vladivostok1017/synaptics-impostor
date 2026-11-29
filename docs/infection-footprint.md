@@ -1,97 +1,88 @@
 # Infection footprint
 
-## Scale
+Scope: what was found on the affected host, and which parts of that are measured
+versus inferred.
+
+## Measured
 
 | Metric | Value |
 |---|---|
-| Carriers repaired | **579** |
+| Carriers repaired | 579 |
 | Carrier backups taken | 579 (1,596 MB) |
-| Vendors whose signed binaries were infected | ≥ 8 |
-| Files scanned in final verification (C: + E: + F:) | 105,354 |
-| Residual carriers outside the quarantine after cleanup | **0** |
+| Vendor products with infected signed binaries | 8 or more |
+| Files tested in final verification (C:, E:, F:) | 105,354 |
+| Residual carriers outside quarantine after cleanup | 0 |
 
-The first sweep looked at three user folders and found 161 carriers. A full
-volume scan found **425 more** — the majority inside `Program Files`. That delta
-is the whole lesson of this document.
+**Scan scope determines the count.** Three user folders (Downloads, Desktop,
+Documents) produced 161 carriers. The same host produced **425 more** on a
+full-volume scan, most of them under `Program Files`. The later figure is not a
+worse infection — it is the same infection counted with adequate coverage. A
+scan of a few folders answers "did I download something bad"; only a full sweep
+answers "is this machine clean".
 
-## Where it had landed
+## Vendors affected
 
-| Product | Example carriers |
+| Product | Carriers found |
 |---|---|
 | Microsoft Visual Studio 2022 | `cl.exe`, `link.exe`, `MSBuild.exe`, `csc.exe`, `vstest.console.exe`, `msvsmon.exe`, `VSIXInstaller.exe` |
 | VMware | `vmware-authd.exe`, `vmnetcfg.exe`, `vmrun.exe`, `vmnat.exe`, `ovftool.exe` |
 | Steam | `SteamService.exe`, `steamerrorreporter.exe`, `gldriverquery.exe` |
-| Tencent WeGame / 直播伴侣 | `wegameservice.exe`, `tcls_core.exe`, `CrossProxy.exe`, media/ADB helpers |
+| Tencent WeGame / 直播伴侣 | `wegameservice.exe`, `tcls_core.exe`, `CrossProxy.exe`, media and ADB helpers |
 | Android SDK / platform-tools | `adb.exe`, `fastboot.exe`, `mke2fs.exe`, `sqlite3.exe` |
-| Python / setuptools (x3 environments) | `cli.exe`, `gui-32.exe`, `distlib\t32.exe` |
+| Python / setuptools, three environments | `cli.exe`, `gui-32.exe`, `distlib\t32.exe` |
 | Adobe Photoshop CC 2018 | `convert.exe`, `pngquant.exe`, `CRLogTransport.exe` |
-| renpy, Adobe, Winstep, i4Tools, DJI, v2rayN, ToDesk… | assorted helpers |
+| renpy, Winstep, i4Tools, DJI, v2rayN, ToDesk | assorted helpers |
 
-Two files arrived through **WeChat file transfers**
-(`Documents\xwechat_files\…\msg\file\…`), which is how it moved between
-machines: an infected installer sent to a colleague re-infects their host.
+## Transfer evidence
 
-## Why it kept coming back
+**Observed:** two carriers sat in WeChat received-file directories
+(`Documents\xwechat_files\…\msg\file\…`), i.e. files that arrived as chat
+attachments.
 
-The family's C2 is dead, so the loader does almost nothing observable at runtime
-— no TCP connections, no new files, no visible console. What remained is the
-replication logic, and it had a very large base to work from.
+**Inferred, not established:** that this is how the host-to-host spread happened.
+The paths show the files arrived by message; nothing on the host records who sent
+them, when they were opened, or that a recipient ever executed them.
 
-The practical consequence:
+## Why partial cleanup fails
 
-> Running `cl.exe` re-installed the malware. Running `steam.exe` re-installed the
-> malware. Plugging in a USB stick with an infected helper re-installed the
-> malware.
+The loader is present in 579 executables. Each is a complete copy: running any one
+of them re-establishes the loader, the persistence value and the directory. This
+makes ordinary remedies self-defeating:
 
-That is why user-facing remedies failed repeatedly:
-
-- **Deleting `C:\ProgramData\Synaptics`** — 579 other copies, each carrying a
-  complete loader, regenerate it on next execution.
-- **A logon script that deletes the directory** — same, plus it erases the
-  evidence that re-infection happened, so you can never tell whether the cleanup
-  held.
-- **Deleting the Run value while the process lives** — `RegistryMon` rewrites it
-  within seconds.
-
-## Discovery sequence (and what each step changed)
-
-1. **Process + persistence triage** — identified the loader, its command line
-   (`InjUpdate`) and the machine-wide Run value.
-2. **Static string triage** — no Ghidra needed: the download chain, exfil mailbox
-   and config keys are all plain ASCII in the binary.
-3. **Marker sweep of three user folders** — 161 carriers. Looked like "a few
-   tools".
-4. **Structural analysis** — discovered the host-in-`.rsrc` layout at `0xB46EC`
-   and proved recovery by extracting a working `adb`.
-5. **Full volume sweep** — 425 additional carriers, mostly in `Program Files`,
-   including signed Microsoft/Valve/Tencent binaries.
-
-Step 5 is the one people skip. A three-folder scan answers "did I download
-something bad"; only a full sweep answers "is the machine clean".
-
-## Unrecoverable cases
-
-Five files had **no host** — the stub had overwritten the original rather than
-wrapping it. They were quarantined rather than repaired:
-
-| File | Note |
+| Remedy | Outcome |
 |---|---|
-| `Inf1CF1g.exe` | 775,680 B, pure loader body, different build hash |
-| `内存代数(2).exe` | 30,208 B, small dropper, single PE with markers |
-| `Nexus.exe` | 17.9 MB, host destroyed |
-| `unins000.exe` | 3.1 MB, host destroyed |
-| `MicrosoftEdgeWebview2Setup.exe` | 1.6 MB, host destroyed |
+| Delete `C:\ProgramData\Synaptics` | Regenerated by the next execution of any carrier |
+| Logon script that deletes the directory | Same, and it removes the evidence that re-infection occurred |
+| Delete the Run value while the process lives | `RegistryMon` rewrites it within seconds |
 
-One additional carrier resisted repair because of a **ReadOnly attribute plus a
-protected ACL** on a WeChat-received file; clearing `ReadOnly` was enough.
+The third row is why the remediation order is terminate → delete → poll, not
+delete-and-hope. See [`remediation.md`](remediation.md).
 
-## Damage assessment
+## Cases that cannot be repaired
 
-The sample had no live C2, so the immediate network risk was low. The residual
-risk was local: keylogging, screen capture and clipboard collection writing
-locally, and continuous re-infection of anything executed.
+Five carriers held no host. The stub had overwritten the original instead of
+wrapping it, so there is nothing to carve:
 
-Credential exposure is the part that cannot be undone by cleanup. From first
-execution onward, every password typed on the host should be considered
-disclosed; a keylogger plus an SMTP exfil component plus multi-year persistence
-is exactly that scenario. Rotate credentials from a *different* device.
+| File | Size | Note |
+|---|---|---|
+| `Inf1CF1g.exe` | 775,680 B | pure loader body, different build hash |
+| `内存代数(2).exe` | 30,208 B | small dropper, single PE carrying markers |
+| `Nexus.exe` | 17.9 MB | host destroyed |
+| `unins000.exe` | 3.1 MB | host destroyed |
+| `MicrosoftEdgeWebview2Setup.exe` | 1.6 MB | host destroyed |
+
+One repairable carrier initially refused the write: a `ReadOnly` attribute plus a
+protected ACL on a WeChat-received file. Clearing `ReadOnly` was sufficient.
+
+## Residual risk
+
+- **Network:** no established TCP connection was observed from the running loader.
+  The update host and mirrors are dead, which is consistent with a build whose
+  operator has stopped serving it.
+- **Local:** keylogger, screen-capture, clipboard and SMTP-exfiltration components
+  are all present in the binary. Static evidence establishes they are compiled in;
+  it does not establish when they last ran.
+- **Credentials:** assume disclosed from first execution onward. A keylogger, an
+  SMTP exfil path and multi-year persistence are the exact combination under which
+  "nothing visible happened" is compatible with "everything typed was collected".
+  Rotate from a different device.

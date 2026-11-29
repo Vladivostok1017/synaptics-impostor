@@ -1,11 +1,13 @@
 # Binder format
 
-The single most useful finding: **the infection is fully reversible, and the
-reversibility is provable.**
+Scope: the on-disk layout of a carrier, and the two bounds rules required to
+carve a host out of one. Enough to write a recovery tool; `tools/unbind_carrier.ps1`
+implements it.
 
-## The outer file is one PE, not a wrapper plus payload
+## Layout
 
-A carrier looks like "host executable with something appended". It is not.
+A carrier is a **single PE image**. Nothing follows the last section, so this is
+not "one file appended to another":
 
 ```
 FileSize      = 0x1B4E00  (1,789,440)
@@ -16,46 +18,49 @@ file size                              = 0x1B4E00
 tail beyond sections                   = 0        <-- nothing appended
 ```
 
-The section table covers the file exactly. The outer image is the **RAT stub**;
-its `.rsrc` section (`0x10A600`, 1,090,048 bytes) carries two embedded PE images:
+The outer image is the RAT stub. Two further PE images sit inside its `.rsrc`
+section (`0x10A600`, 1,090,048 bytes):
 
 | Offset | Size | Content |
 |---|---|---|
 | `0x0` | — | outer stub (Delphi RAT), entry point `0x9AB80` |
-| `0xB46EC` | host | **the original program** |
+| `0xB46EC` | host | the original program |
 | later | 15,360 | the RAT's own helper module |
 
-The host is stored **plaintext, uncompressed, unencrypted**:
+The host is stored **plaintext, uncompressed**:
 
-- payload-region entropy ≈ **6.33 bit/byte** (encrypted/compressed data is ≥ 7.5)
-- printable-byte ratio ≈ 37% (normal x86 code)
-- a plain `MZ`/`PE` image sits at `0xB46EC`
+- region entropy ≈ **6.33 bit/byte** — encrypted or compressed data is ≥ 7.5
+- printable-byte ratio ≈ 37%, consistent with x86 code
+- an `MZ`/`PE` image sits at `0xB46EC`
 
-So recovering it is a structural operation. **No decryption algorithm is needed.**
+Recovery is therefore a structural operation on the resource section. No
+unpacking or decryption stage exists.
 
-## The 0xB46EC slot
+## Host slot
 
-Across 579 carriers the host was at **exactly `0xB46EC`** in every case where a
-host existed. This is the binder's fixed slot and it is a far more reliable
-discriminator than file size — observed hosts ranged from **9,728 bytes** to
-**18,096,640 bytes**.
+Across 579 carriers, every carrier that held a host held it at **exactly
+`0xB46EC`**. Host size is not a usable discriminator: observed hosts ranged from
+**9,728 bytes** to **18,096,640 bytes**.
 
-Using a size threshold instead produced two distinct failures:
+Filtering candidates by size instead produced two distinct failures:
 
-1. real hosts below the threshold were skipped (43 carriers "unrepairable" that
-   were perfectly repairable);
-2. the RAT's own 15,360-byte helper module sat above the threshold and could be
-   mistaken for the host — i.e. the "repair" would have replaced a program with
-   a malware component.
+1. Hosts below the threshold were skipped — 43 carriers reported "no host" that
+   were in fact repairable.
+2. The RAT's 15,360-byte helper module sits above any threshold low enough to
+   admit small hosts, and would then have been carved as if it were a program.
 
-## Carve bounds: the certificate table is not a section
+Filter on the offset; require exactly one marker-free candidate there.
 
-Authenticode signatures live in the **certificate table**, referenced by
-data-directory entry 4 (*Security*). Its value is a **file offset**, and it sits
-**after** the last section — outside anything the section table describes.
+## Bounds rule 1 — include the certificate table
 
-First attempt carved up to `max(PointerToRawData + SizeOfRawData)`, so every
-carved host reported `NotSigned`, including Microsoft's own `cl.exe`. The fix:
+Authenticode signatures are stored in the **certificate table**, referenced by
+data-directory entry 4 (*Security*). Its value is a **file offset**, not an RVA,
+and it lies **after the last section** — outside everything the section table
+describes.
+
+Carving to `max(PointerToRawData + SizeOfRawData)` therefore truncates the
+signature. Every carved host then reports `NotSigned`, including vendor binaries
+that were signed before infection:
 
 ```
 sections end        = 0x8FE00
@@ -63,27 +68,43 @@ certificate table   = 0x8FE00 .. 0x92648   (10,312 bytes)
                      wRevision 0x0200, wCertificateType 0x0002 (PKCS#7)
 ```
 
-After including it, carved hosts verify:
+Extend the carve to cover it, then verify:
 
-| Host | Signature | Signer |
+```powershell
+$magic  = [BitConverter]::ToUInt16($b, $e + 24)
+$ddBase = if ($magic -eq 0x20B) { $e + 24 + 112 } else { $e + 24 + 96 }
+$certOff = [BitConverter]::ToUInt32($b, $ddBase + 32)
+$certSz  = [BitConverter]::ToUInt32($b, $ddBase + 36)
+if ($certOff -gt 0 -and $certSz -gt 0 -and ($i + $certOff + $certSz) -le $b.Length) {
+    $end = [Math]::Max($end, $certOff + $certSz)
+}
+```
+
+| Host | Signature after fix | Signer |
 |---|---|---|
 | `cl.exe` | Valid | Microsoft Corporation |
 | `VSIXInstaller.exe` | Valid | Microsoft Corporation |
 | `SteamService.exe` | Valid | Valve Corp. |
 | `wegameservice.exe` | Valid | Tencent Technology (Shenzhen) |
 
-**This is what makes mass repair defensible.** Authenticode hashes the entire
-file, so a host that validates is byte-identical to the vendor's shipped build —
-not merely "a plausible-looking executable". Repair restores the original; it
-does not substitute one.
+This is what separates *restoring* a binary from *substituting* one. Authenticode
+hashes the whole file, so a host that validates is byte-identical to the vendor's
+shipped build. A carve that only produces "plausible-looking executables" gives
+you no way to tell a correct recovery from a wrong one — which matters when you
+are about to overwrite 579 files in `Program Files`.
 
-## Second bounds bug
+`tools/unbind_carrier.ps1` and `tools/repair_carriers.ps1` both include this step;
+`restore_from_backup.ps1` exists because an earlier revision did not, and signed
+binaries repaired before the fix lost their signatures and had to be re-derived
+from the carrier backups.
+
+## Bounds rule 2 — section offsets are image-relative
 
 Section offsets are relative to the **image start**, not to the carrier file.
-The first version checked `rawPointer + rawSize <= carrierLength`, which passes
-trivially on a large carrier and then reads past the buffer on a malformed
-sample (`GetString … Index and count must refer to a location within the buffer`).
-Correct check — note the `+ $i`:
+Comparing `rawPointer + rawSize` against the carrier length passes trivially on a
+large carrier and then reads past the buffer on a malformed one
+(`GetString … Index and count must refer to a location within the buffer`).
+Note the `+ $i`:
 
 ```powershell
 if (($i + $rp + $rs) -gt $b.Length) { $ok = $false; break }
@@ -91,32 +112,29 @@ if (($i + $rp + $rs) -gt $b.Length) { $ok = $false; break }
 if (($i + $end) -gt $b.Length) { continue }   # carved range must fit
 ```
 
-## Environment traps
-
-Two Windows behaviours that make otherwise-correct scripts fail in confusing
-ways, both encountered here:
+## Windows behaviours that break naive tooling
 
 1. **`Get-Item` fails on Hidden+System files.** `Get-Item -LiteralPath` returns
    *"Could not find item"* for a file that `cmd dir` lists and that
-   `[System.IO.FileInfo]` reads fine. Since the loader is `Hidden,System`, this
-   produced a false "backup failed" and, worse, could have turned a successful
-   repair into a spurious rollback. Always use `[System.IO.FileInfo]`.
+   `[System.IO.FileInfo]` reads without complaint. Since the loader is
+   `Hidden,System`, this reads as "backup failed" or "file vanished" and can turn
+   a successful write into a spurious rollback. Use `[System.IO.FileInfo]`.
 
 2. **Cloud placeholders hydrate on read.** Directories such as
-   `%USERPROFILE%\WPSDrive` hold on-demand stubs. Merely *reading* one makes the
-   sync client download the real file — a "read-only" scan of `C:\` popped a
-   system notification and pulled 25 MB from the cloud. Always exclude
-   `WPS Cloud`, `WPSDrive`, `OneDrive`, `Dropbox`, `iCloudDrive` from sweeps.
+   `%USERPROFILE%\WPSDrive` hold on-demand stubs; *reading* one makes the sync
+   client fetch the real file. A marker sweep of `C:\` triggered a 25 MB download
+   from the cloud and a system notification. Exclude `WPS Cloud`, `WPSDrive`,
+   `OneDrive`, `Dropbox`, `iCloudDrive` from any sweep.
 
-## What is *not* recoverable
+## Carriers with no host
 
-Some carriers held **no host at all**: the stub was written over the original
-instead of wrapping it. Their marker strings sit at `0x98E4F` inside the stub's
-own string table (adjacent to `INIURL3`, `EXEURL1`, `SUpdate.ini`), and no
-`MZ`/`PE` exists anywhere beyond offset 0. The original program's header is
-gone; nothing can be carved. These were quarantined as malware, not repaired.
+Some carriers hold no host at all — the stub was written over the original
+rather than around it. Their marker strings sit at `0x98E4F` inside the stub's
+own string table, next to `INIURL3`, `EXEURL1` and `SUpdate.ini`, and no `MZ`/`PE`
+exists anywhere past offset 0. The original header is gone, so nothing can be
+carved; these are dead executables that still carry the loader.
 
-## Detection strings that matter
+## Detection strings
 
 ```
 0x92C26  http://xred.site50.net/syn/SUpdate.ini
@@ -125,5 +143,5 @@ gone; nothing can be carved. These were quarantined as malware, not repaired.
 0x98E4F  host-less variant's string table
 ```
 
-Require **chain evidence** (host + config key + exfil address), not one reused
-library string, or the rule will fire on unrelated software.
+Match on chain evidence — update URL *and* a config key *and* an exfil address.
+Any single string here is reusable by unrelated software.
