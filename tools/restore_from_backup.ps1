@@ -18,7 +18,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string[]] $RepairCsv,
-    [string] $QuarantineRoot = 'F:\quarantine',
+    [string] $QuarantineRoot = (Join-Path (Get-Location) 'quarantine'),
     # The binder's fixed host slot. Every carrier in this incident stores its
     # host here; the RAT's own 15,360-byte helper module sits later and must not
     # be mistaken for the host.

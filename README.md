@@ -43,6 +43,7 @@ docs/
   binder-format.md         PE layout, the 0xB46EC slot, certificate-table trap
   infection-footprint.md   what 579 carriers looked like across the host
   remediation.md           ordered playbook, with the RegistryMon race
+  timeline.md              dated account: first artifact → clean re-scan
 iocs/
   iocs.csv                 machine-readable indicators
   strings.txt              raw in-binary strings with file offsets
@@ -97,13 +98,18 @@ schtasks /create /tn "SynapticsCanary" `
 
 这是一个伪装成 Synaptics 触摸板驱动的土耳其 Delphi 远控木马（2016 年前后产物），带**文件绑定器**。在一台工作站上，它把自身绑定进了 **579 个可执行文件**，包括 Visual Studio、VMware、Steam 和腾讯系工具。
 
-本仓库不含任何样本二进制。核心贡献是：
+本仓库只含两个 loader 样本（`samples/*.bin`，已改名以防误执行），**不含任何被感染的第三方载体**——那是厂商的二进制，不随仓库发布。核心贡献是：
 
 1. **绑定格式完整解析**：宿主以明文存放在 PE 资源节固定偏移 `0xB46EC`，**不需要解密**即可还原。
 2. **还原可证明**：切出的宿主签名 Valid（微软 / Valve / 腾讯），说明与厂商出厂原件字节一致。
 3. **可复用的处置工具链**：扫描 → 单文件验证 → 批量修复（带备份与自动回滚）→ 清除持久化 → 复活检测。
 
 关键教训：**切图长度必须包含 Authenticode 证书表**（数据目录第 4 项，不是段），否则切出的文件全部变成"未签名"；**段偏移是相对镜像起点的**，边界检查漏了 `+$i` 会在畸形样本上越界。
+
+## Contributing
+
+Running order, what each script can destroy, and what must not be committed:
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Disclaimer
 

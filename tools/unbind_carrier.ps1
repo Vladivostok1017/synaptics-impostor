@@ -33,7 +33,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string[]] $Path,
-    [string] $OutDir = 'F:\recovered',
+    [string] $OutDir = (Join-Path (Get-Location) 'recovered'),
     [int]    $MinSize = 200KB
 )
 

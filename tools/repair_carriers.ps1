@@ -39,7 +39,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string] $CarrierCsv,
-    [string] $QuarantineRoot = 'F:\quarantine',
+    [string] $QuarantineRoot = (Join-Path (Get-Location) 'quarantine'),
     [int]    $MinSize = 200KB,
     # Binder slot. Every observed carrier stores its host at this exact offset.
     # Supplying it bypasses MinSize (small hosts are common) while still

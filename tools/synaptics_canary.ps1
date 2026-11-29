@@ -28,7 +28,7 @@ param(
     [string] $InstallPath = 'C:\ProgramData\Synaptics',
     [string] $RunValueName = 'Synaptics Pointing Device Driver',
     [string[]] $Watch = @(),
-    [string] $LogFile = 'F:\dsh\_analysis\synaptics_canary.log'
+    [string] $LogFile = (Join-Path (Get-Location) 'synaptics_canary.log')
 )
 
 $ErrorActionPreference = 'SilentlyContinue'

@@ -35,7 +35,7 @@
 param(
     [switch] $Execute,
     [string] $InstallPath    = 'C:\ProgramData\Synaptics',
-    [string] $QuarantineRoot = 'F:\quarantine',
+    [string] $QuarantineRoot = (Join-Path (Get-Location) 'quarantine'),
     [string] $RunValueName   = 'Synaptics Pointing Device Driver'
 )
 
