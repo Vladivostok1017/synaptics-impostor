@@ -1,0 +1,32 @@
+# --- quarantined originals and backups ---------------------------------
+# carrier backups embed third-party vendor binaries (Microsoft / Valve /
+# Tencent / VMware). Those are not ours to publish.
+replaced/
+quarantine/
+*.carrier.bak
+*.malware
+
+# --- generated output and local artefacts -------------------------------
+out/
+recovered*/
+verify*/
+*.log
+scan_*.csv
+repair_*.csv
+restore_*.csv
+unbind_*.csv
+carriers.csv
+todo_*.csv
+
+# --- samples: only the two reviewed builds are tracked ------------------
+samples/*.exe
+samples/*.dll
+samples/*.rar
+samples/*.zip
+
+# --- OS / editor noise --------------------------------------------------
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/

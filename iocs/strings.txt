@@ -1,0 +1,62 @@
+# Raw strings recovered from the loader
+# format: file-offset <TAB> string
+# offsets are decimal-unpadded hex within C:\ProgramData\Synaptics\Synaptics.exe
+# SHA-256 CDA14C0E58254CCFA0D2DC322F1CFC221E81AF31BA0B0E25ADF3E365EBE40015
+
+0x0907CA	<<<<<<<<<<  SYSTEM LOG  >>>>>>>>>>
+0x090802	smtp.gmail.com
+0x090F45	[autorun]
+0x090F81	autorun.inf
+0x0908F8	Auto Mail Sender -> Active
+0x09091C	Auto Mail Sender -> Deactive
+0x091471	(ncelleme Denetleniyor...)        Turkish: "Checking for update"
+0x0914F7	(ndiriliyor...)                   Turkish: "Downloading..."
+0x0915EC	Auto Update -> Active
+0x09160C	Auto Update -> Deactive
+
+0x092A7A	http://freedns.afraid.org/api/?action=getdyndns&sha=a30fa98efc092684e8d1c5cff797bcc613562978
+0x092B6E	https://docs.google.com/uc?id=0BxsMXGfPIZfSVlVsOGlEVGxuZVk&export=download
+0x092BD2	https://www.dropbox.com/s/n1w4p8gc6jzo0sg/SUpdate.ini?dl=1
+0x092C26	http://xred.site50.net/syn/SUpdate.ini
+0x092C66	https://docs.google.com/uc?id=0BxsMXGfPIZfSVzUyaHFYVkQxeFk&export=download
+0x092CCA	https://www.dropbox.com/s/zhp1b06imehwylq/Synaptics.rar?dl=1
+0x092D22	http://xred.site50.net/syn/Synaptics.rar
+0x092D66	https://docs.google.com/uc?id=0BxsMXGfPIZfSTmlVYkxhSDg5TzQ&export=download
+0x092DCA	https://www.dropbox.com/s/fzj752whr3ontsm/SSLLibrary.dll?dl=1
+0x092E22	http://xred.site50.net/syn/SSLLibrary.dll
+
+0x092E7A	xredline2@gmail.com;xredline3@gmail.com
+0x092EAA	PASSWORD
+0x092EE2	SENDMAIL
+0x092EF6	xredline1@gmail.com
+
+0x092F12	FIRSTINJ
+0x092F42	AUTOUPDATE
+0x092F56	AUTOUPDATETIME
+0x093006	AUTORUNINJ
+0x093026	EXEINJ
+0x093036	EXELINJ
+
+0x09322E	SOFTWARE\Microsoft\Windows\CurrentVersion\Run
+0x093510	TCP Client -> Aktif
+0x09352C	TCP Client -> Pasif
+0x093795	ControlCenter -> Aktif
+0x0937B5	ControlCenter -> Pasif
+
+0x070845	TKBLogger
+0x07086A	KBLogger
+0x08F180	GetScreenImage
+0x08E642	\SSLLibrary.ddl                 note the typo, preserved in code
+0x08BB13	EIdOSSLCouldNotLoadSSLLibrary
+
+0x097570	.exe
+0x097580	.ini
+0x0975CC	PORT
+0x0975DC	EXEURL1
+
+0x0B22A3	ExeInj
+0x0B22AC	ExcelInj
+0x0B227A	CSendMail
+
+# hostless-variant marker offset (stub string table, no host present)
+0x098E4F	xred.site50.net

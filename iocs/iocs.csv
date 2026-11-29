@@ -1,0 +1,43 @@
+type,indicator,context
+sha256_loader,CDA14C0E58254CCFA0D2DC322F1CFC221E81AF31BA0B0E25ADF3E365EBE40015,C:\ProgramData\Synaptics\Synaptics.exe (775,680 B; Hidden+System; unsigned)
+sha256_loader,3156C41B4D9072C7AF84DABACC335DAFB9F36CFC8C000198E39E3E7105EFF10D,second build landed via BaiduNetdisk temp (775,680 B)
+sha256_carrier,5CE9696DCCC6AA03CB49BA6D4F975E597E967016132BA2129F3565D5BF3334A9,binder instance wrapping cofface adb V6.0 (1,789,440 B)
+sha256_host,F05FF055B2CE9213D0B349DA7EF713664D66A13134BE76820CD072CD1E44211A,carved host: cofface adb V6.0 (1,013,248 B)
+domain,xred.site50.net,update and C2 host (defunct free hosting)
+url_config,http://xred.site50.net/syn/SUpdate.ini,configuration file
+url_payload,http://xred.site50.net/syn/Synaptics.rar,payload bundle
+url_lib,http://xred.site50.net/syn/SSLLibrary.dll,Indy SSL library loaded at runtime
+url_mirror,https://www.dropbox.com/s/n1w4p8gc6jzo0sg/SUpdate.ini?dl=1,Dropbox mirror of the config
+url_mirror,https://www.dropbox.com/s/zhp1b06imehwylq/Synaptics.rar?dl=1,Dropbox mirror of the payload
+url_mirror,https://www.dropbox.com/s/fzj752whr3ontsm/SSLLibrary.dll?dl=1,Dropbox mirror of the SSL library
+url_mirror,https://docs.google.com/uc?id=0BxsMXGfPIZfSVlVsOGlEVGxuZVk&export=download,Google Drive mirror (pre-2017 ID format)
+url_mirror,https://docs.google.com/uc?id=0BxsMXGfPIZfSTmlVYkxhSDg5TzQ&export=download,Google Drive mirror (pre-2017 ID format)
+dyn_dns,http://freedns.afraid.org/api/?action=getdyndns&sha=a30fa98efc092684e8d1c5cff797bcc613562978,C2 address resolution; no hardcoded IP
+email,xredline1@gmail.com,exfiltration mailbox
+email,xredline2@gmail.com,exfiltration mailbox
+email,xredline3@gmail.com,exfiltration mailbox
+smtp,smtp.gmail.com,Auto Mail Sender transport
+registry,HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run,machine-wide persistence
+registry_value_name,Synaptics Pointing Device Driver,Run value name
+path,C:\ProgramData\Synaptics\Synaptics.exe,loader install path
+path,C:\ProgramData\Synaptics\WS,empty companion directory
+filename,SUpdate.ini,config file name
+filename,Synaptics.rar,payload bundle name
+filename,SSLLibrary.dll,runtime SSL library name
+filename,autorun.inf,removable-media spreader
+cmdline,Synaptics.exe InjUpdate,observed startup command line
+ini_key,FIRSTINJ,first-injection marker
+ini_key,AUTOUPDATE,auto-update switch
+ini_key,AUTOUPDATETIME,auto-update interval
+ini_key,AUTORUNINJ,removable-media injection switch
+ini_key,EXEINJ,executable binder switch
+ini_key,EXELINJ,Excel binder switch
+ini_key,EXEURL1,payload URL slot
+ini_key,PORT,C2 port
+ini_key,PASSWORD,exfil mailbox password
+ini_key,SENDMAIL,exfil mailbox address
+offset,0xB46EC,fixed host slot inside the carrier's .rsrc
+offset,0x98E1E,SUpdate.ini URL string in carriers
+offset,0x98E4F,string-table marker offset in hostless variants
+size,775680,loader body size
+size,15360,RAT helper module size
