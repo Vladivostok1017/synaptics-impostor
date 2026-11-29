@@ -1,5 +1,12 @@
 # Security policy
 
+## Licence scope
+
+The MIT grant in [`LICENSE`](LICENSE) covers the original analysis text, the
+detection rules and the PowerShell tooling. It does not and cannot grant any
+rights over the two malware samples under `samples/`, which are included as
+analysis material only, nor over any third-party binary they reference.
+
 ## Samples in this repository
 
 `samples/` holds two loader builds, renamed `.bin`:

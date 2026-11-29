@@ -19,11 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-Note on scope: the MIT grant above covers the original analysis text, the
-detection rules and the PowerShell tooling in this repository. It does not and
-cannot grant any rights over the two malware samples under `samples/`, which are
-included solely as analysis material, nor over any third-party binaries they
-reference.
